@@ -18,7 +18,7 @@ bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
 # --------------------------------------
 COMMUNITY_LINK = "https://chat.whatsapp.com/LwPfFoi2T2O6oXuRXpoZfd?mode=wwt"
 
-WELCOME_TEXT = f"""👋 <b>Welcome to ScoreLaship Hub!</b>
+WELCOME_TEXT = f"""👋 <b>Welcome to ScoreLaship Bot!</b>
 
 I help students discover:
 • Scholarships & fellowships
@@ -196,3 +196,4 @@ if __name__ == "__main__":
 
     # Start private chat & message handling
     bot.infinity_polling()
+
