@@ -9,7 +9,7 @@ from apscheduler.triggers.cron import CronTrigger
 # ENV VARIABLES
 # --------------------------------------
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-GROUP_CHAT_ID = os.getenv("GROUP_CHAT_ID")
+GROUP_CHAT_ID = os.getenv("GROUP_CHAT_ID")  # e.g., "-1001234567890"
 
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
 
@@ -155,7 +155,7 @@ Allowance, accommodation, travel & health insurance
 def send_message_to_group(text):
     try:
         bot.send_message(GROUP_CHAT_ID, text)
-        print("Message sent")
+        print("Message sent to group")
     except Exception as e:
         print("Error sending message:", e)
 
@@ -223,7 +223,7 @@ def handle_private_chat(message):
         )
 
 # --------------------------------------
-# MAIN
+# MAIN BOT LOOP WITH RETRY
 # --------------------------------------
 if __name__ == "__main__":
     if not BOT_TOKEN or not GROUP_CHAT_ID:
@@ -232,4 +232,11 @@ if __name__ == "__main__":
 
     start_scheduler()
     print("Bot running...")
-    bot.infinity_polling()
+
+    while True:
+        try:
+            bot.infinity_polling(timeout=10, long_polling_timeout=30)
+        except Exception as e:
+            print(f"Polling error: {e}")
+            print("Reconnecting in 5 seconds...")
+            time.sleep(5)
