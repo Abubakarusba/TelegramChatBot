@@ -9,7 +9,7 @@ from apscheduler.triggers.cron import CronTrigger
 # ENV VARIABLES
 # --------------------------------------
 BOT_TOKEN = os.getenv("BOT_TOKEN")
-GROUP_CHAT_ID = os.getenv("GROUP_CHAT_ID")  # e.g., "-1001234567890"
+GROUP_CHAT_ID = os.getenv("GROUP_CHAT_ID")
 
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
 
@@ -74,73 +74,50 @@ BENEFIT_TEXT = """👥 <b>Who can benefit?</b>
 NIGERIAN_SCHOLARSHIPS = [
     """🎓 <b>MRS Oil Nigeria Plc Scholarship 2025/2026</b>
 
-<b>Who Can Apply:</b>
-Undergraduate students
+<b>Who Can Apply:</b> Undergraduate students
 
-<b>Benefits:</b>
-• Full scholarship till graduation
-• Mentorship & stipends
+<b>Benefits:</b> Full scholarship till graduation, mentorship & stipends
 
-<b>Deadline:</b>
-31st January 2026
+<b>Deadline:</b> 31st January 2026
 
-<b>Apply👇</b>
-https://www.mrsoilnigplc.net/scholarship/index.html
+<b>Apply👇</b> https://www.mrsoilnigplc.net/scholarship/index.html
 """,
-
     """🇳🇬 <b>Dr. Fola Aina Fellowship Programme</b>
 
 Leadership & mentorship programme for young Nigerians (21–35)
 
-<b>Apply👇</b>
-https://www.triolafoundation.com/fellowship
+<b>Apply👇</b> https://www.triolafoundation.com/fellowship
 """
 ]
 
 FREE_TECH_OPPORTUNITIES = [
     """💻 <b>Free Online Courses from Top Universities</b>
 
-• Harvard University  
-https://online-learning.harvard.edu
-
-• MIT OpenCourseWare  
-https://ocw.mit.edu
-
-• Stanford University  
-https://online.stanford.edu  
-https://www.coursera.org/stanford
-
-• Yale University  
-https://oyc.yale.edu
-
-• Open University (UK)  
-https://www.open.edu/openlearn
+• Harvard University: https://online-learning.harvard.edu  
+• MIT OpenCourseWare: https://ocw.mit.edu  
+• Stanford University: https://online.stanford.edu  
+• Yale University: https://oyc.yale.edu  
+• Open University (UK): https://www.open.edu/openlearn
 """,
-
     """🎓 <b>MIT Free Online Courses</b>
 
-100% free learning from MIT.
-
-👉 https://ocw.mit.edu/pages/get-started/
+100% free learning from MIT: 👉 https://ocw.mit.edu/pages/get-started/
 """
 ]
 
 INTERNATIONAL_SCHOLARSHIPS = [
     """🌍 <b>KFUPM Graduate Programs & Scholarship 2026</b>
 
-Masters & PhD programs
-Open to all nationalities
+Masters & PhD programs, open to all nationalities
 
 👉 https://cgis.kfupm.edu.sa/
 """,
-
     """🇶🇦 <b>Hamad Bin Khalifa University Scholarship 2026</b>
 
 Fully funded (Undergraduate, Masters & PhD)
 
 👉 https://www.hbku.edu.qa/en/admissions
 """,
-
     """🌐 <b>United Nations Volunteer Program 2026</b>
 
 Allowance, accommodation, travel & health insurance
@@ -155,7 +132,7 @@ Allowance, accommodation, travel & health insurance
 def send_message_to_group(text):
     try:
         bot.send_message(GROUP_CHAT_ID, text)
-        print("Message sent to group")
+        print("Message sent")
     except Exception as e:
         print("Error sending message:", e)
 
@@ -163,22 +140,13 @@ def send_message_to_group(text):
 # SCHEDULED JOBS
 # --------------------------------------
 def morning_nigeria():
-    send_message_to_group(
-        "📢 <b>Nigerian Scholarships & Fellowships</b>\n\n"
-        + NIGERIAN_SCHOLARSHIPS[0]
-    )
+    send_message_to_group("📢 <b>Nigerian Scholarships & Fellowships</b>\n\n" + NIGERIAN_SCHOLARSHIPS[0])
 
 def afternoon_tech():
-    send_message_to_group(
-        "💻 <b>Free Tech & Online Learning Opportunities</b>\n\n"
-        + FREE_TECH_OPPORTUNITIES[0]
-    )
+    send_message_to_group("💻 <b>Free Tech & Online Learning Opportunities</b>\n\n" + FREE_TECH_OPPORTUNITIES[0])
 
 def night_international():
-    send_message_to_group(
-        "🌍 <b>International Scholarships & Programs</b>\n\n"
-        + INTERNATIONAL_SCHOLARSHIPS[0]
-    )
+    send_message_to_group("🌍 <b>International Scholarships & Programs</b>\n\n" + INTERNATIONAL_SCHOLARSHIPS[0])
 
 # --------------------------------------
 # SCHEDULER (AFRICA/LAGOS)
@@ -186,11 +154,9 @@ def night_international():
 def start_scheduler():
     tz = pytz.timezone("Africa/Lagos")
     scheduler = BackgroundScheduler(timezone=tz)
-
     scheduler.add_job(morning_nigeria, CronTrigger(hour=8, minute=30))
     scheduler.add_job(afternoon_tech, CronTrigger(hour=13, minute=30))
     scheduler.add_job(night_international, CronTrigger(hour=20, minute=30))
-
     scheduler.start()
     print("Scheduler started (Africa/Lagos)")
 
@@ -200,43 +166,33 @@ def start_scheduler():
 @bot.message_handler(func=lambda m: m.chat.type == "private")
 def handle_private_chat(message):
     text = message.text.lower()
-
     if text in ["/start", "help"]:
         bot.send_message(message.chat.id, WELCOME_TEXT)
-
     elif "what is scorelaship" in text:
         bot.send_message(message.chat.id, ABOUT_TEXT)
-
     elif "join" in text:
         bot.send_message(message.chat.id, JOIN_TEXT)
-
     elif "opportunit" in text:
         bot.send_message(message.chat.id, OPPORTUNITIES_TEXT)
-
     elif "benefit" in text or "who can" in text:
         bot.send_message(message.chat.id, BENEFIT_TEXT)
-
     else:
-        bot.send_message(
-            message.chat.id,
-            "❓ I didn’t understand that.\n\nType <b>help</b> to see what I can assist you with."
-        )
+        bot.send_message(message.chat.id, "❓ I didn’t understand that.\n\nType <b>help</b> to see what I can assist you with.")
 
 # --------------------------------------
-# MAIN BOT LOOP WITH RETRY
+# MAIN
 # --------------------------------------
 if __name__ == "__main__":
     if not BOT_TOKEN or not GROUP_CHAT_ID:
         print("ERROR: BOT_TOKEN or GROUP_CHAT_ID missing!")
         exit()
 
+    # Delete existing webhook to avoid 409 conflict
+    bot.delete_webhook()
+
+    # Start scheduled group broadcasts
     start_scheduler()
     print("Bot running...")
 
-    while True:
-        try:
-            bot.infinity_polling(timeout=10, long_polling_timeout=30)
-        except Exception as e:
-            print(f"Polling error: {e}")
-            print("Reconnecting in 5 seconds...")
-            time.sleep(5)
+    # Start private chat & message handling
+    bot.infinity_polling()
