@@ -48,10 +48,13 @@ JOIN_TEXT = f"""🤝 <b>How do I join?</b>
 
 Join our what'sApp group:
 👉 {COMMUNITY_LINK}
+
 Join our WhatsApp channel: 
 👉https://whatsapp.com/channel/0029Vb6iGWGGE56rtXCd1C1D
+
 Join our Telegram group: 
 👉https://t.me/+YuO_tsLPFy1jZTc0
+
 Stay informed. Stay prepared. Stay ahead.
 """
 
@@ -199,5 +202,6 @@ if __name__ == "__main__":
 
     # Start private chat & message handling
     bot.infinity_polling()
+
 
 
