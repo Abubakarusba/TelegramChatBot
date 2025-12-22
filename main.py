@@ -29,6 +29,9 @@ You can ask me about:
 • How to apply
 • Becoming an Ambassador
 • Available programs and benefits
+• mission and Vision 
+• How do i join groups
+• Etc
 
 🔗 Join our community:
 {COMMUNITY_LINK}
@@ -56,7 +59,9 @@ To provide Nigerians with accurate scholarship updates and a supportive communit
 JOIN_TEXT = f"""🤝 <b>How do I join?</b>
 
 👉 WhatsApp Group: {COMMUNITY_LINK}
+
 👉 WhatsApp Channel: https://whatsapp.com/channel/0029Vb6iGWGGE56rtXCd1C1D
+
 👉 Telegram Group: https://t.me/+YuO_tsLPFy1jZTc0
 
 Stay informed. Stay prepared. Stay ahead.
@@ -266,3 +271,4 @@ if __name__ == "__main__":
     start_scheduler()
     print("Bot running...")
     bot.infinity_polling()
+
