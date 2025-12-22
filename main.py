@@ -1,7 +1,7 @@
 import os
-import time
 import pytz
 import telebot
+from rapidfuzz import fuzz, process
 from apscheduler.schedulers.background import BackgroundScheduler
 from apscheduler.triggers.cron import CronTrigger
 
@@ -14,148 +14,190 @@ GROUP_CHAT_ID = os.getenv("GROUP_CHAT_ID")
 bot = telebot.TeleBot(BOT_TOKEN, parse_mode="HTML")
 
 # --------------------------------------
-# SCORELASHIP HUB INFO (PRIVATE CHAT)
+# LINKS & CONTACTS
 # --------------------------------------
 COMMUNITY_LINK = "https://chat.whatsapp.com/LwPfFoi2T2O6oXuRXpoZfd?mode=wwt"
+WHATSAPP_CHANNEL = "https://whatsapp.com/channel/0029Vb6iGWGGE56rtXCd1C1D"
+TELEGRAM_GROUP = "https://t.me/+YuO_tsLPFy1jZTc0"
 
+CONTACTS = """📞 <b>Contact Us</b>
+• 08050962045
+• 08143048068
+"""
+
+# --------------------------------------
+# BOT TEXT CONTENT
+# --------------------------------------
 WELCOME_TEXT = f"""👋 <b>Welcome to ScoreLaship Bot!</b>
 
-I help students discover:
+I help students access:
 • Scholarships & fellowships
 • Free tech & online courses
 • International opportunities
+• Application guidance
 
-You can ask me:
-• What is ScoreLaship Hub?
-• How do I join?
-• What opportunities do you share?
-• Who can benefit?
-
-🔗 Community link:
+🔗 Join our community:
 {COMMUNITY_LINK}
+
+How can I help you today?
 """
 
-ABOUT_TEXT = """📘 <b>What is ScoreLaship Hub?</b>
+GREETING_TEXT = """👋 Hello! Welcome to <b>ScoreLaship Hub</b>.
 
-ScoreLaship Hub is a student-focused platform that shares verified:
-• Nigerian & international scholarships
-• Fellowships & leadership programs
-• Free tech & online learning opportunities
-• Volunteering & career-building programs
+I’m here to help you discover verified opportunities and guide you step by step.
+
+You can ask about scholarships, tech opportunities, how to apply, or becoming an ambassador.
 """
 
-JOIN_TEXT = f"""🤝 <b>How do I join?</b>
+ABOUT_TEXT = """📘 <b>About ScoreLaship Hub</b>
 
-Join our what'sApp group:
-👉 {COMMUNITY_LINK}
+Founded on <b>21st October, 2025</b>, ScoreLaship Hub was created to solve key challenges:
+• Scattered scholarship information  
+• Myths that scholarships are only for “very brilliant” students  
+• Lack of trust in opportunity authenticity  
+• Poor application guidance  
+• Background or CGPA discouragement (as low as <b>3.0</b> qualifies)
 
-Join our WhatsApp channel: 
-👉https://whatsapp.com/channel/0029Vb6iGWGGE56rtXCd1C1D
+We exist to change this narrative.
+"""
 
-Join our Telegram group: 
-👉https://t.me/+YuO_tsLPFy1jZTc0
+MISSION_VISION_TEXT = """🌍 <b>Vision</b>
+To ensure Nigerian students have easy access to verified local and international educational opportunities.
+
+🎯 <b>Mission</b>
+To provide Nigerians with accurate scholarship updates and a supportive community for academic and personal growth.
+"""
+
+IMPACT_TEXT = """📊 <b>Our Impact So Far</b>
+
+• 10 students secured real scholarships  
+• Enrollments into free courses from <b>Google</b> and <b>Harvard</b>  
+• Students from <b>8 federal & state universities</b>  
+• Expanding nationwide across Nigeria
+
+Would you like to see current opportunities?
+"""
+
+AVAILABLE_OPPORTUNITIES_TEXT = """📌 <b>Available Opportunities</b>
+
+• Nigerian scholarships & fellowships  
+• Fully funded international programs  
+• Free tech & online courses  
+• Leadership & volunteering opportunities  
+
+Tell me which you’re interested in:
+<b>Nigerian</b>, <b>International</b>, or <b>Tech</b>.
+"""
+
+APPLICATION_GUIDE_TEXT = """📝 <b>How to Apply Successfully</b>
+
+• Read eligibility carefully  
+• Don’t disqualify yourself early  
+• Prepare documents ahead  
+• Follow instructions strictly  
+• Apply early  
+
+For tailored guidance, tell me your level and CGPA (if applicable).
+"""
+
+JOIN_TEXT = f"""🤝 <b>Join ScoreLaship Hub</b>
+
+👉 WhatsApp Group:
+{COMMUNITY_LINK}
+
+👉 WhatsApp Channel:
+{WHATSAPP_CHANNEL}
+
+👉 Telegram Group:
+{TELEGRAM_GROUP}
 
 Stay informed. Stay prepared. Stay ahead.
 """
 
-OPPORTUNITIES_TEXT = """🎯 <b>What opportunities do we share?</b>
+AMBASSADOR_TEXT = """🌟 <b>Become a ScoreLaship Hub Ambassador</b>
 
-• Nigerian scholarships & fellowships
-• Fully funded international programs
-• Free online courses (MIT, Harvard, Stanford, etc.)
-• Leadership & volunteering opportunities
+Ambassadors help:
+• Share verified opportunities  
+• Encourage student participation  
+• Expand awareness on campus  
+
+📞 For onboarding & next steps, contact:
+• 08050962045  
+• 08143048068
 """
 
-BENEFIT_TEXT = """👥 <b>Who can benefit?</b>
+CONTACT_TEXT = f"""📞 <b>Need human assistance?</b>
 
-• Secondary school leavers
-• Undergraduate & postgraduate students
-• Fresh graduates
-• Young professionals
+Please contact:
+{CONTACTS}
 """
 
 # --------------------------------------
-# OPPORTUNITY LISTS (GROUP POSTS)
+# NLP INTENT DEFINITIONS
 # --------------------------------------
-NIGERIAN_SCHOLARSHIPS = [
-    """🎓 <b>MRS Oil Nigeria Plc Scholarship 2025/2026</b>
+INTENTS = {
+    "GREETING": ["hello", "hi", "hey", "good morning", "good afternoon"],
+    "ABOUT": ["what is scorelaship", "about scorelaship", "who are you"],
+    "MISSION": ["mission", "vision", "goal", "purpose"],
+    "IMPACT": ["impact", "success", "helped", "secured scholarship"],
+    "OPPORTUNITIES": ["opportunities", "available scholarships", "what do you share"],
+    "APPLY": ["how to apply", "application process", "guide me", "help me apply"],
+    "JOIN": ["join", "whatsapp", "telegram", "community"],
+    "AMBASSADOR": ["ambassador", "representative", "campus lead"],
+    "CONTACT": ["contact", "call", "phone", "support"]
+}
 
-<b>Who Can Apply:</b> Undergraduate students
+INTENT_RESPONSE_MAP = {
+    "GREETING": GREETING_TEXT,
+    "ABOUT": ABOUT_TEXT,
+    "MISSION": MISSION_VISION_TEXT,
+    "IMPACT": IMPACT_TEXT,
+    "OPPORTUNITIES": AVAILABLE_OPPORTUNITIES_TEXT,
+    "APPLY": APPLICATION_GUIDE_TEXT,
+    "JOIN": JOIN_TEXT,
+    "AMBASSADOR": AMBASSADOR_TEXT,
+    "CONTACT": CONTACT_TEXT
+}
 
-<b>Benefits:</b> Full scholarship till graduation, mentorship & stipends
-
-<b>Deadline:</b> 31st January 2026
-
-<b>Apply👇</b> https://www.mrsoilnigplc.net/scholarship/index.html
-""",
-    """🇳🇬 <b>Dr. Fola Aina Fellowship Programme</b>
-
-Leadership & mentorship programme for young Nigerians (21–35)
-
-<b>Apply👇</b> https://www.triolafoundation.com/fellowship
-"""
-]
-
-FREE_TECH_OPPORTUNITIES = [
-    """💻 <b>Free Online Courses from Top Universities</b>
-
-• Harvard University: https://online-learning.harvard.edu  
-• MIT OpenCourseWare: https://ocw.mit.edu  
-• Stanford University: https://online.stanford.edu  
-• Yale University: https://oyc.yale.edu  
-• Open University (UK): https://www.open.edu/openlearn
-""",
-    """🎓 <b>MIT Free Online Courses</b>
-
-100% free learning from MIT: 👉 https://ocw.mit.edu/pages/get-started/
-"""
-]
-
-INTERNATIONAL_SCHOLARSHIPS = [
-    """🌍 <b>KFUPM Graduate Programs & Scholarship 2026</b>
-
-Masters & PhD programs, open to all nationalities
-
-👉 https://cgis.kfupm.edu.sa/
-""",
-    """🇶🇦 <b>Hamad Bin Khalifa University Scholarship 2026</b>
-
-Fully funded (Undergraduate, Masters & PhD)
-
-👉 https://www.hbku.edu.qa/en/admissions
-""",
-    """🌐 <b>United Nations Volunteer Program 2026</b>
-
-Allowance, accommodation, travel & health insurance
-
-👉 https://app.unv.org/?language=LAN_ENG&type=online
-"""
-]
+CONFIDENCE_THRESHOLD = 60
 
 # --------------------------------------
-# SEND MESSAGE TO GROUP
+# NLP INTENT MATCHER
+# --------------------------------------
+def detect_intent(user_text):
+    best_intent = None
+    best_score = 0
+
+    for intent, phrases in INTENTS.items():
+        match, score, _ = process.extractOne(
+            user_text, phrases, scorer=fuzz.partial_ratio
+        )
+        if score > best_score:
+            best_intent = intent
+            best_score = score
+
+    return best_intent if best_score >= CONFIDENCE_THRESHOLD else None
+
+# --------------------------------------
+# GROUP BROADCAST FUNCTIONS
 # --------------------------------------
 def send_message_to_group(text):
     try:
         bot.send_message(GROUP_CHAT_ID, text)
-        print("Message sent")
     except Exception as e:
-        print("Error sending message:", e)
+        print("Error:", e)
 
-# --------------------------------------
-# SCHEDULED JOBS
-# --------------------------------------
 def morning_nigeria():
-    send_message_to_group("📢 <b>Nigerian Scholarships & Fellowships</b>\n\n" + NIGERIAN_SCHOLARSHIPS[0])
+    send_message_to_group("📢 <b>Nigerian Scholarships</b>\n\nStay tuned for verified opportunities.")
 
 def afternoon_tech():
-    send_message_to_group("💻 <b>Free Tech & Online Learning Opportunities</b>\n\n" + FREE_TECH_OPPORTUNITIES[0])
+    send_message_to_group("💻 <b>Tech Opportunities</b>\n\nFree learning & career programs.")
 
 def night_international():
-    send_message_to_group("🌍 <b>International Scholarships & Programs</b>\n\n" + INTERNATIONAL_SCHOLARSHIPS[0])
+    send_message_to_group("🌍 <b>International Programs</b>\n\nFully funded global opportunities.")
 
 # --------------------------------------
-# SCHEDULER (AFRICA/LAGOS)
+# SCHEDULER
 # --------------------------------------
 def start_scheduler():
     tz = pytz.timezone("Africa/Lagos")
@@ -164,44 +206,38 @@ def start_scheduler():
     scheduler.add_job(afternoon_tech, CronTrigger(hour=13, minute=30))
     scheduler.add_job(night_international, CronTrigger(hour=20, minute=30))
     scheduler.start()
-    print("Scheduler started (Africa/Lagos)")
 
 # --------------------------------------
-# PRIVATE CHAT HANDLER
+# PRIVATE CHAT HANDLER (NLP POWERED)
 # --------------------------------------
 @bot.message_handler(func=lambda m: m.chat.type == "private")
 def handle_private_chat(message):
-    text = message.text.lower()
-    if text in ["/start", "help"]:
+    user_text = message.text.lower()
+    intent = detect_intent(user_text)
+
+    if user_text in ["/start", "help"]:
         bot.send_message(message.chat.id, WELCOME_TEXT)
-    elif "what is scorelaship" in text:
-        bot.send_message(message.chat.id, ABOUT_TEXT)
-    elif "join" in text:
-        bot.send_message(message.chat.id, JOIN_TEXT)
-    elif "opportunit" in text:
-        bot.send_message(message.chat.id, OPPORTUNITIES_TEXT)
-    elif "benefit" in text or "who can" in text:
-        bot.send_message(message.chat.id, BENEFIT_TEXT)
+        return
+
+    if intent and intent in INTENT_RESPONSE_MAP:
+        bot.send_message(message.chat.id, INTENT_RESPONSE_MAP[intent])
     else:
-        bot.send_message(message.chat.id, "❓ I didn’t understand that.\n\nType <b>help</b> to see what I can assist you with.")
+        bot.send_message(
+            message.chat.id,
+            "🤔 I’m not fully sure I understand.\n\n"
+            "You can ask about scholarships, applications, tech opportunities, or becoming an ambassador.\n"
+            "Type <b>contact</b> for human assistance."
+        )
 
 # --------------------------------------
 # MAIN
 # --------------------------------------
 if __name__ == "__main__":
     if not BOT_TOKEN or not GROUP_CHAT_ID:
-        print("ERROR: BOT_TOKEN or GROUP_CHAT_ID missing!")
+        print("ERROR: Missing BOT_TOKEN or GROUP_CHAT_ID")
         exit()
 
-    # Delete existing webhook to avoid 409 conflict
     bot.delete_webhook()
-
-    # Start scheduled group broadcasts
     start_scheduler()
-    print("Bot running...")
-
-    # Start private chat & message handling
+    print("Bot running with NLP intent detection...")
     bot.infinity_polling()
-
-
-
